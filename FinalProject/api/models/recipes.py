@@ -1,6 +1,5 @@
-from sqlalchemy import Column, ForeignKey, Integer, String, DECIMAL, DATETIME
+from sqlalchemy import Column, ForeignKey, Integer
 from sqlalchemy.orm import relationship
-from datetime import datetime
 from ..dependencies.database import Base
 
 
@@ -8,9 +7,9 @@ class Recipe(Base):
     __tablename__ = "recipes"
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    menu_item_id = Column(Integer, ForeignKey("menu_items.id"))
-    ingredient_id = Column(Integer, ForeignKey("ingrdients.id"))
-    quantity_need = Column(Integer, index=True, nullable=False, server_default='0.0')
+    menu_item_id = Column(Integer, ForeignKey("menu_items.id"), nullable=False)
+    ingredient_id = Column(Integer, ForeignKey("ingredients.id"), nullable=False)
+    quantity_need = Column(Integer, nullable=False, server_default='0')
 
-    menu_item = relationship("Menu_items", back_populates="recipes")
-    ingredients = relationship("Ingrdients", back_populates="recipes")
+    menu_item = relationship("MenuItem", back_populates="recipes")
+    ingredient = relationship("Ingredient", back_populates="recipes")

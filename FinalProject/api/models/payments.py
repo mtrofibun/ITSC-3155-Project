@@ -1,8 +1,7 @@
-import uuid
-from sqlalchemy import Column, Integer, String, DECIMAL, DATETIME,ForeignKey
+from sqlalchemy import Column, Integer, String, DECIMAL, ForeignKey
 from sqlalchemy.orm import relationship
-from datetime import datetime
 from ..dependencies.database import Base
+
 
 class Payment(Base):
     __tablename__ = "payments"
@@ -13,6 +12,6 @@ class Payment(Base):
     payment_type = Column(String(50), nullable=False)
     card_4digits = Column(String(4), nullable=True)
     transaction_status = Column(String(50), nullable=False)
-    amount = Column(String, nullable=False)
+    amount = Column(DECIMAL(10, 2), nullable=False)
 
     order = relationship("Order", back_populates="payments")
