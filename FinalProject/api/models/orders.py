@@ -1,9 +1,9 @@
 import uuid
-from sqlalchemy import Column, Integer, String, DECIMAL, DATETIME, ForeignKey
+from sqlalchemy import Table, Column, Integer, String, DECIMAL, DATETIME, ForeignKey
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from ..dependencies.database import Base
-
+from .order_promotions import order_promotions
 
 class Order(Base):
     __tablename__ = "orders"
@@ -19,5 +19,10 @@ class Order(Base):
     total_price = Column(DECIMAL(10, 2), nullable=False, default=0)
 
     order_details = relationship("OrderDetail", back_populates="order")
-    promotions = relationship("Promotions", back_populates="order")
+    promotions = relationship(
+        "Promotions",
+        secondary=order_promotions,
+        back_populates="orders"
+    )
     payments = relationship("Payment", back_populates="order")
+    

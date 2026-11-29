@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, String, Float, DateTime
 from sqlalchemy.orm import relationship
 from ..dependencies.database import Base
-
+from .order_promotions import order_promotions
 
 class Promotions(Base):
     __tablename__ = "promotions"
@@ -11,4 +11,8 @@ class Promotions(Base):
     discount_percent = Column(Float, nullable=False, server_default='0.0')
     expiration_date = Column(DateTime, nullable=False)
 
-    orders = relationship("Order", back_populates="promotion")
+    orders = relationship(
+        "Order",
+        secondary=order_promotions,
+        back_populates="promotions"
+    )
