@@ -4,25 +4,25 @@ from pydantic import BaseModel
 
 
 class PaymentBase(BaseModel):
-    order_id: int
     payment_type: str
-    card_4digits: Optional[str] = None
-    transaction_status: str
+    card_4digits: str
     amount: Decimal
 
 
 class PaymentCreate(PaymentBase):
-    pass
+    order_id: int
 
 
 class PaymentUpdate(BaseModel):
-    payment_type: Optional[str] = None
-    card_4digits: Optional[str] = None
     transaction_status: Optional[str] = None
-    amount: Optional[Decimal] = None
+    transaction_id: Optional[str] = None
 
 
 class Payment(PaymentBase):
     payment_id: int
+    order_id: int
+    transaction_status: str
+    transaction_id: Optional[str] = None
 
-    model_config = {"from_attributes": True}
+    class ConfigDict:
+            from_attributes = True

@@ -22,4 +22,5 @@ class PromotionUpdate(BaseModel):
 class Promotion(PromotionBase):
     id: int
 
-    model_config = {"from_attributes": True}
+    class ConfigDict:
+            from_attributes = True

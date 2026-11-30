@@ -1,25 +1,27 @@
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel,Field
 from .menu_items import MenuItem
+from decimal import Decimal
+
 
 class OrderDetailBase(BaseModel):
-    amount: int
+    menu_item_id: int
+    quantity: int = Field(gt=0)
 
 
 class OrderDetailCreate(OrderDetailBase):
-    order_id: int
-    menu_item_id: int
+    pass
+
 
 class OrderDetailUpdate(BaseModel):
-    order_id: Optional[int] = None
-    menu_item_id: Optional[int] = None
-    quantity: Optional[int] = None
+    quantity: int = Field(gt=0)
 
 
 class OrderDetail(OrderDetailBase):
     id: int
     order_id: int
-    menu_item: Optional[MenuItem] = None
+    unit_price: Decimal
+
 
     class ConfigDict:
         from_attributes = True

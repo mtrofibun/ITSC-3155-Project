@@ -24,4 +24,5 @@ class RecipeUpdate(BaseModel):
 class Recipe(RecipeBase):
     id: int
 
-    model_config = {"from_attributes": True}
+    class ConfigDict:
+            from_attributes = True

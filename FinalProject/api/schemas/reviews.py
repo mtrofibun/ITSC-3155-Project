@@ -8,11 +8,12 @@ class ReviewBase(BaseModel):
     customer_name: str
     score: int
     review_text: str
-    review_date: datetime
+
 
 
 class ReviewCreate(ReviewBase):
-    pass
+    customer_id: int
+    order_id: int
 
 
 class ReviewUpdate(BaseModel):
@@ -23,5 +24,9 @@ class ReviewUpdate(BaseModel):
 
 class Review(ReviewBase):
     review_id: int
+    customer_id: int
+    order_id: int
+    review_date: datetime
 
-    model_config = {"from_attributes": True}
+    class ConfigDict:
+            from_attributes = True
