@@ -25,3 +25,6 @@ class OrderDetail(OrderDetailBase):
 
     class ConfigDict:
         from_attributes = True
+
+class OrderDetailAdd(OrderDetailCreate):
+    order_id: int

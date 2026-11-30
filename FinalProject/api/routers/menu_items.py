@@ -3,9 +3,11 @@ from sqlalchemy.orm import Session
 from ..controllers import menu_items as controller
 from ..schemas import menu_items as schema
 from ..dependencies.database import get_db
+from typing import Optional
+from decimal import Decimal
 
 router = APIRouter(
-    tags=['Menu Items'],
+    tags=["Menu Items"],
     prefix="/menuitems"
 )
 
@@ -19,6 +21,12 @@ def create(request: schema.MenuItemCreate, db: Session = Depends(get_db)):
 def read_all(db: Session = Depends(get_db)):
     return controller.read_all(db)
 
+@router.get("/search", response_model=list[schema.MenuItem])
+def search(name: Optional[str] = None, category: Optional[str] = None,
+           vegetarian: Optional[bool] = None, vegan: Optional[bool] = None,
+           gluten_free: Optional[bool] = None, max_price: Optional[Decimal] = None,
+           db: Session = Depends(get_db)):
+    return controller.search(db, name, category, vegetarian, vegan, gluten_free, max_price)
 
 @router.get("/{item_id}", response_model=schema.MenuItem)
 def read_one(item_id: int, db: Session = Depends(get_db)):

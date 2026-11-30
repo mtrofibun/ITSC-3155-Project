@@ -1,9 +1,8 @@
-
 from datetime import datetime
 from decimal import Decimal
 from typing import Optional
 from pydantic import BaseModel, Field
-from .order_details import OrderDetail
+from .order_details import OrderDetail, OrderDetailCreate
 
 
 class OrderBase(BaseModel):
@@ -12,8 +11,20 @@ class OrderBase(BaseModel):
     customer_address: Optional[str] = None
     order_type: str
 
+class OrderTracking(BaseModel):
+    tracking_number: str
+    status: str
+    order_type: str
+    order_date: Optional[datetime] = None
+    total_price: Decimal
+
+    class ConfigDict:
+        from_attributes = True
+
+
 class OrderCreate(OrderBase):
-    pass
+    items: list[OrderDetailCreate]
+    promo_code: Optional[str] = None
 
 
 class OrderUpdate(BaseModel):
@@ -22,6 +33,7 @@ class OrderUpdate(BaseModel):
     customer_address: Optional[str] = None
     order_type: Optional[str] = None
     status: Optional[str] = None
+
 
 class OrderStatusUpdate(BaseModel):
     status: str

@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 from fastapi import HTTPException, status, Response
 from ..models import menu_items as model
 from sqlalchemy.exc import SQLAlchemyError
@@ -10,7 +11,10 @@ def create(db: Session, request):
         description=request.description,
         price=request.price,
         calories=request.calories,
-        category=request.category
+        category=request.category,
+        is_vegetarian=request.is_vegetarian,
+        is_vegan=request.is_vegan,
+        is_gluten_free=request.is_gluten_free
     )
 
     try:
@@ -69,3 +73,25 @@ def delete(db: Session, item_id):
         error = str(e.__dict__['orig'])
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+def search(db: Session, name=None, category=None, vegetarian=None,
+           vegan=None, gluten_free=None, max_price=None):
+    try:
+        query = db.query(model.MenuItem)
+        if name:
+            like = f"%{name}%"
+            query = query.filter(or_(model.MenuItem.name.ilike(like),
+                                     model.MenuItem.description.ilike(like)))
+        if category:
+            query = query.filter(model.MenuItem.category.ilike(f"%{category}%"))
+        if vegetarian is not None:
+            query = query.filter(model.MenuItem.is_vegetarian == vegetarian)
+        if vegan is not None:
+            query = query.filter(model.MenuItem.is_vegan == vegan)
+        if gluten_free is not None:
+            query = query.filter(model.MenuItem.is_gluten_free == gluten_free)
+        if max_price is not None:
+            query = query.filter(model.MenuItem.price <= max_price)
+        return query.all()
+    except SQLAlchemyError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
