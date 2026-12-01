@@ -7,7 +7,10 @@ from ..models import order_details as detail_model
 from ..models import menu_items as menu_model
 from ..models import customers as customer_model
 from ..models import promotions as promo_model
+from ..models import recipes as recipe_model
+from ..models import ingredients as ingredient_model
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy import func
 
 ORDER_TYPES = ("takeout", "delivery")
 
@@ -36,7 +39,8 @@ def create(db: Session, request):
         lines.append((menu_item, item.quantity))
         subtotal += menu_item.price * item.quantity
 
-    # TODO 1.2: low-stock check goes here (Nina's function)
+    
+    check_stock(lines)
 
     promo = None
     discount = Decimal("0")
@@ -76,6 +80,13 @@ def create(db: Session, request):
         db.flush()
 
         for menu_item, quantity in lines:
+            recipes = db.query(recipe_model.Recipe).filter(
+            recipe_model.Recipe.menu_item_id == menu_item.id).all()
+            for recipe in recipes:
+                ingredient = db.query(ingredient_model.Ingredient).filter(
+                    ingredient_model.Ingredient.id == recipe.ingredient_id
+                ).first()
+            ingredient.amount -= recipe.quantity_need * quantity
             db.add(detail_model.OrderDetail(
                 order_id=new_order.id,
                 menu_item_id=menu_item.id,
@@ -85,7 +96,7 @@ def create(db: Session, request):
 
         if promo:
             new_order.promotions.append(promo)
-
+        
         db.commit()
         db.refresh(new_order)
     except SQLAlchemyError as e:
@@ -177,3 +188,46 @@ def update_status(db: Session, item_id: int, request):
         db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     return item
+
+def check_stock(db: Session, lines):
+    required = {}
+
+    for menu_item, quantity in lines:
+        recipes = db.query(recipe_model.Recipe).filter(
+            recipe_model.Recipe.menu_item_id == menu_item.id
+        ).all()
+
+        for recipe in recipes:
+            ingredient_id = recipe.ingredient_id
+
+            required[ingredient_id] = required.get(ingredient_id, 0) + (
+                recipe.quantity_need * quantity
+            )
+
+    for ingredient_id, needed in required.items():
+        ingredient = db.query(ingredient_model.Ingredient).filter(
+            ingredient_model.Ingredient.id == ingredient_id
+        ).first()
+
+        if ingredient.amount < needed:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Not enough {ingredient.name}. "
+                       f"Available: {ingredient.amount}, Needed: {needed}"
+            )
+
+
+def read_by_date_range(db: Session, start_date: date, end_date: date):
+    try:
+        orders = db.query(model.Order).filter(
+            func.date(model.Order.order_date) >= start_date,
+            func.date(model.Order.order_date) <= end_date
+        ).all()
+
+        return orders
+
+    except SQLAlchemyError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e.__dict__['orig'])
+        )

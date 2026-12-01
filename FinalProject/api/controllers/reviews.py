@@ -3,8 +3,9 @@ from fastapi import HTTPException, status, Response
 from ..models import reviews as model
 from ..models import orders as order_model
 from ..models import order_details as detail_model
+from ..models import menu_items as menu_model
 from sqlalchemy.exc import SQLAlchemyError
-
+from sqlalchemy import func
 
 def create(db: Session, request):
     order = db.query(order_model.Order).filter(
@@ -88,3 +89,85 @@ def delete(db: Session, item_id):
         error = str(e.__dict__['orig'])
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+def read_by_dish(db: Session, dish_id: int):
+    try:
+        reviews = db.query(model.Review).filter(
+            model.Review.review_item_id == dish_id
+        ).all()
+
+        if not reviews:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="No reviews found for this dish"
+            )
+
+    except SQLAlchemyError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e.__dict__['orig'])
+        )
+
+    return reviews
+
+def read_lowest_reviews(db: Session):
+    try:
+        lowest_score = db.query(
+            model.Review.score
+        ).order_by(
+            model.Review.score.asc()
+        ).first()
+
+        if not lowest_score:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="No reviews found"
+            )
+
+        reviews = db.query(model.Review).filter(
+            model.Review.score == lowest_score[0]
+        ).all()
+
+    except SQLAlchemyError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e.__dict__['orig'])
+        )
+
+    return reviews
+
+def read_complaints(db: Session):
+    try:
+        complaints = db.query(model.Review).filter(
+            model.Review.score <= 2
+        ).all()
+
+        return complaints
+
+    except SQLAlchemyError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e.__dict__['orig'])
+        )
+
+def read_popular_dishes(db: Session):
+    try:
+        dishes = db.query(
+            menu_model.MenuItem,
+            func.count(model.Review.review_id).label("total_reviews")
+        ).join(
+            model.Review,
+            menu_model.MenuItem.id == model.Review.review_item_id
+        ).group_by(
+            menu_model.MenuItem.id
+        ).order_by(
+            func.count(model.Review.review_id).desc()
+        ).all()
+
+        return dishes
+
+    except SQLAlchemyError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e.__dict__['orig'])
+        )

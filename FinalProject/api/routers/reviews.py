@@ -33,3 +33,23 @@ def update(item_id: int, request: schema.ReviewUpdate, db: Session = Depends(get
 @router.delete("/{item_id}")
 def delete(item_id: int, db: Session = Depends(get_db)):
     return controller.delete(db=db, item_id=item_id)
+
+
+@router.get("/dish/{dish_id}")
+def read_by_dish(dish_id: int, db: Session = Depends(get_db)):
+    return controller.read_by_dish(db=db, dish_id=dish_id)
+
+
+@router.get("/lowest/")
+def read_lowest_reviews(db: Session = Depends(get_db)):
+    return controller.read_lowest_reviews(db=db)
+
+
+@router.get("/complaints/")
+def read_complaints(db: Session = Depends(get_db)):
+    return controller.read_complaints(db=db)
+
+
+@router.get("/popular-dishes/")
+def read_popular_dishes(db: Session = Depends(get_db)):
+    return controller.read_popular_dishes(db=db)

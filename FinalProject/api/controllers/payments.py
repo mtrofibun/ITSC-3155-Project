@@ -5,6 +5,8 @@ from fastapi import HTTPException, status, Response
 from ..models import payments as model
 from ..models import orders as order_model
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy import func
+from datetime import date
 
 PAYMENT_TYPES = ("credit card", "debit card")
 
@@ -101,3 +103,14 @@ def delete(db: Session, item_id):
         error = str(e.__dict__['orig'])
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def read_daily_revenue(db: Session, selected_date: date):
+    revenue = db.query(
+        func.sum(model.Payment.amount)
+    ).filter(
+        func.date(model.Payment.payment_date) == selected_date,
+        model.Payment.transaction_status == "Completed"
+    ).scalar()
+
+    return revenue or Decimal("0.00")

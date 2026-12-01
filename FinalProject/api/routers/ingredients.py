@@ -33,3 +33,7 @@ def update(item_id: int, request: schema.IngredientUpdate, db: Session = Depends
 @router.delete("/{item_id}")
 def delete(item_id: int, db: Session = Depends(get_db)):
     return controller.delete(db=db, item_id=item_id)
+
+@router.get("/check-stock/{item_id}")
+def check_stock(item_id: int, db: Session = Depends(get_db)):
+    return controller.check_stock(db=db, ingredient_id=item_id)

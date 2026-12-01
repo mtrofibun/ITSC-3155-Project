@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from ..controllers import payments as controller
 from ..schemas import payments as schema
 from ..dependencies.database import get_db
+from datetime import date
 
 router = APIRouter(
     tags=['Payments'],
@@ -33,3 +34,10 @@ def update(item_id: int, request: schema.PaymentUpdate, db: Session = Depends(ge
 @router.delete("/{item_id}")
 def delete(item_id: int, db: Session = Depends(get_db)):
     return controller.delete(db=db, item_id=item_id)
+
+@router.get("/daily-revenue/")
+def read_daily_revenue(selected_date: date, db: Session = Depends(get_db)):
+    return controller.read_daily_revenue(
+        db=db,
+        selected_date=selected_date
+    )
