@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, date
 from decimal import Decimal, ROUND_HALF_UP
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status, Response, Depends
@@ -40,7 +40,7 @@ def create(db: Session, request):
         subtotal += menu_item.price * item.quantity
 
     
-    check_stock(lines)
+    check_stock(db,lines)
 
     promo = None
     discount = Decimal("0")
@@ -81,12 +81,12 @@ def create(db: Session, request):
 
         for menu_item, quantity in lines:
             recipes = db.query(recipe_model.Recipe).filter(
-            recipe_model.Recipe.menu_item_id == menu_item.id).all()
+                recipe_model.Recipe.menu_item_id == menu_item.id).all()
             for recipe in recipes:
                 ingredient = db.query(ingredient_model.Ingredient).filter(
                     ingredient_model.Ingredient.id == recipe.ingredient_id
                 ).first()
-            ingredient.amount -= recipe.quantity_need * quantity
+                ingredient.amount -= recipe.quantity_need * quantity
             db.add(detail_model.OrderDetail(
                 order_id=new_order.id,
                 menu_item_id=menu_item.id,
