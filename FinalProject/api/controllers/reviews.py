@@ -5,6 +5,8 @@ from ..models import orders as order_model
 from ..models import order_details as detail_model
 from ..models import menu_items as menu_model
 from sqlalchemy.exc import SQLAlchemyError
+from ..models import menu_items as menu_model
+from ..models import order_details as order_detail_model
 from sqlalchemy import func
 
 def create(db: Session, request):
@@ -151,23 +153,25 @@ def read_complaints(db: Session):
         )
 
 def read_popular_dishes(db: Session):
-    try:
-        dishes = db.query(
-            menu_model.MenuItem,
-            func.count(model.Review.review_id).label("total_reviews")
-        ).join(
-            model.Review,
-            menu_model.MenuItem.id == model.Review.review_item_id
-        ).group_by(
-            menu_model.MenuItem.id
-        ).order_by(
-            func.count(model.Review.review_id).desc()
-        ).all()
+    popular_dishes = db.query(
+        menu_model.MenuItem.name,
+        func.sum(order_detail_model.OrderDetail.quantity).label("total_orders")
+    ).join(
+        order_detail_model.OrderDetail,
+        menu_model.MenuItem.id == order_detail_model.OrderDetail.menu_item_id
+    ).group_by(
+        menu_model.MenuItem.id,
+        menu_model.MenuItem.name
+    ).order_by(
+        func.sum(order_detail_model.OrderDetail.quantity).desc()
+    ).all()
 
-        return dishes
+    results = []
 
-    except SQLAlchemyError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e.__dict__['orig'])
-        )
+    for dish in popular_dishes:
+        results.append({
+            "name": dish.name,
+            "total_orders": dish.total_orders
+        })
+
+    return results
